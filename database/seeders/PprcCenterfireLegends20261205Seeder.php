@@ -284,7 +284,13 @@ class PprcCenterfireLegends20261205Seeder extends Seeder
                     ['name' => 'Corne Zwart',                 'email' => 'cornezwart74@gmail.com'],
                     ['name' => 'Eugene Dreyer',               'email' => 'edreyer@lantic.net'],
                     ['name' => 'Lee Thompson',                'email' => 'thompsonlee01@gmail.com'],
-                    ['name' => 'Paul Charsley',               'email' => 'p.charsley@gmail.com'],
+                    // Paul's DeadCenter account is paul@charsley.co.za; his
+                    // Impact entries row used a different gmail address which
+                    // doesn't exist as a User on prod, so the first run of
+                    // this seeder linked his shooter row to an @import.invalid
+                    // placeholder and his MD/"My Matches" views couldn't see
+                    // the match. Mapping here goes to the real account.
+                    ['name' => 'Paul Charsley',               'email' => 'paul@charsley.co.za'],
                     ['name' => 'Reinier Kuschke',             'email' => 'kuschke.reinier@gmail.com'],
                 ],
             ],
