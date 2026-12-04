@@ -858,13 +858,40 @@ new #[Layout('components.layouts.app')]
                     @endif
                 </p>
                 @if($shooters->isNotEmpty())
+                    @php
+                        // Group entrants by squad so each squad reads as a
+                        // distinct block instead of being scattered across
+                        // the 2-column flow. Sorts by squad.sort_order then
+                        // shooter.sort_order so the order is stable no
+                        // matter how `$shooters` was ranked upstream — ranks
+                        // are hidden on this "results pending" view anyway.
+                        $enteredBySquad = $shooters
+                            ->sortBy(fn ($s) => sprintf(
+                                '%05d-%05d-%s',
+                                $s->squad?->sort_order ?? 9999,
+                                $s->sort_order ?? 9999,
+                                $s->name
+                            ))
+                            ->groupBy(fn ($s) => $s->squad?->name ?? 'Unsquadded');
+                    @endphp
                     <div class="mt-6 text-left">
                         <p class="mb-2 text-xs font-bold uppercase tracking-wider text-muted/70">Entered ({{ $shooters->count() }})</p>
-                        <div class="grid max-h-72 grid-cols-1 gap-1.5 overflow-y-auto rounded-xl border border-border bg-app/40 p-3 sm:grid-cols-2">
-                            @foreach($shooters as $s)
-                                <div class="flex items-center justify-between gap-2 rounded-lg px-2 py-1.5 text-sm">
-                                    <span class="truncate text-secondary">{{ $s->name }}</span>
-                                    <span class="shrink-0 text-xs text-muted/70">{{ $s->squad?->name ?? '' }}</span>
+                        <div class="max-h-72 space-y-3 overflow-y-auto rounded-xl border border-border bg-app/40 p-3">
+                            @foreach($enteredBySquad as $squadName => $squadShooters)
+                                <div>
+                                    <div class="mb-1.5 flex items-center justify-between text-[10px] font-semibold uppercase tracking-wider text-muted/60">
+                                        <span>{{ $squadName }}</span>
+                                        <span class="font-normal normal-case text-muted/50">
+                                            {{ $squadShooters->count() }} {{ \Illuminate\Support\Str::plural('shooter', $squadShooters->count()) }}
+                                        </span>
+                                    </div>
+                                    <div class="grid grid-cols-1 gap-1 sm:grid-cols-2">
+                                        @foreach($squadShooters as $s)
+                                            <div class="flex items-center gap-2 rounded-lg px-2 py-1.5 text-sm">
+                                                <span class="truncate text-secondary">{{ $s->name }}</span>
+                                            </div>
+                                        @endforeach
+                                    </div>
                                 </div>
                             @endforeach
                         </div>

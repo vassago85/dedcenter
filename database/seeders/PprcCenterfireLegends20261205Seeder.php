@@ -6,6 +6,7 @@ use App\Enums\MatchStatus;
 use App\Models\Gong;
 use App\Models\MatchCategory;
 use App\Models\MatchDivision;
+use App\Models\MatchRegistration;
 use App\Models\Organization;
 use App\Models\Shooter;
 use App\Models\ShootingMatch;
@@ -189,8 +190,8 @@ class PprcCenterfireLegends20261205Seeder extends Seeder
                 ]);
 
                 foreach ($squadData['shooters'] as $sIndex => $sh) {
-                    $userId = User::whereRaw('LOWER(email) = ?', [strtolower($sh['email'])])->value('id');
-                    if ($userId) {
+                    $user = User::whereRaw('LOWER(email) = ?', [strtolower($sh['email'])])->first();
+                    if ($user) {
                         $linked++;
                     } else {
                         // Every shooter must resolve to a user so podium /
@@ -198,22 +199,41 @@ class PprcCenterfireLegends20261205Seeder extends Seeder
                         // no real account matches, attach an import
                         // placeholder — it surfaces as "awaiting claim" and
                         // transfers to the real profile once claimed.
-                        $userId = $this->placeholderUser($match, $sh['name'], $squadIndex * 100 + $sIndex)->id;
+                        $user = $this->placeholderUser($match, $sh['name'], $squadIndex * 100 + $sIndex);
                     }
 
                     Shooter::create([
                         'squad_id' => $squad->id,
                         'name' => $sh['name'],
                         'match_division_id' => $overallDivisionId,
-                        'user_id' => $userId,
+                        'user_id' => $user->id,
                         'sort_order' => $sIndex + 1,
                         'status' => 'active',
                     ]);
+
+                    // The MD / org dashboards + match hub count
+                    // match_registrations, not shooters, so each entered
+                    // shooter needs a confirmed registration row for the
+                    // "N registered" badges and the Reports pipeline to
+                    // report the right numbers. firstOrCreate is used so
+                    // re-seeding never clobbers a real registration that
+                    // may already carry equipment / payment data.
+                    MatchRegistration::firstOrCreate(
+                        ['match_id' => $match->id, 'user_id' => $user->id],
+                        [
+                            'payment_status' => 'confirmed',
+                            'payment_reference' => MatchRegistration::generatePaymentReference($user),
+                            'amount' => 0,
+                            'is_free_entry' => true,
+                        ]
+                    );
                 }
             }
 
             $shooterCount = Shooter::whereHas('squad', fn ($q) => $q->where('match_id', $match->id))->count();
+            $registrationCount = MatchRegistration::where('match_id', $match->id)->count();
             $this->command?->info("{$shooterCount} shooters seeded across {$match->squads()->count()} squads ({$linked} linked to existing accounts).");
+            $this->command?->info("{$registrationCount} match registrations in place (confirmed, free entry).");
             $this->command?->info("Scoreboard URL: /scoreboard/{$match->id}");
         });
     }
