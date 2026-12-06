@@ -3,6 +3,7 @@
 namespace App\Services;
 
 use App\Enums\PlacementKey;
+use App\Mail\ShooterMatchReport;
 use App\Models\ElrShot;
 use App\Models\PrsShotScore;
 use App\Models\PrsStageResult;
@@ -15,6 +16,8 @@ use App\Services\Scoring\AlrhaScoringService;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\Mail;
 
 class MatchReportService
 {
@@ -117,6 +120,46 @@ class MatchReportService
     public function countEmailableShooters(ShootingMatch $match): int
     {
         return $this->emailableShootersQuery($match)->count();
+    }
+
+    /**
+     * Queue one shooter-report email per linked account.
+     *
+     * This is the audience both the automatic post-match job and the
+     * Reports "send or resend" button use. Calling it again queues
+     * another copy; nothing here records a "already sent" lock.
+     * The email preference on Results Published does not apply — that
+     * preference only gates the short in-app/email notification.
+     *
+     * @return array{eligible: int, queued: int}
+     */
+    public function queueShooterReportEmails(ShootingMatch $match): array
+    {
+        $shooters = $this->getEmailableShooters($match);
+        $queued = 0;
+
+        foreach ($shooters as $shooter) {
+            if (! $shooter->user?->email) {
+                continue;
+            }
+
+            try {
+                $report = $this->generateReport($match, $shooter);
+                Mail::to($shooter->user->email)->queue(new ShooterMatchReport($report));
+                $queued++;
+            } catch (\Throwable $e) {
+                Log::warning('Match report email failed', [
+                    'match_id' => $match->id,
+                    'shooter' => $shooter->id,
+                    'error' => $e->getMessage(),
+                ]);
+            }
+        }
+
+        return [
+            'eligible' => $shooters->count(),
+            'queued' => $queued,
+        ];
     }
 
     private function emailableShootersQuery(ShootingMatch $match): Builder

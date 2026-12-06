@@ -1686,21 +1686,14 @@ new #[Layout('components.layouts.app')]
 
     public function sendMatchReports(): void
     {
-        $service = app(\App\Services\MatchReportService::class);
-        $shooters = $service->getEmailableShooters($this->match);
+        $result = app(\App\Services\MatchReportService::class)->queueShooterReportEmails($this->match);
 
-        if ($shooters->isEmpty()) {
+        if ($result['eligible'] === 0) {
             Flux::toast('No shooters with linked email addresses found.', variant: 'warning');
             return;
         }
 
-        foreach ($shooters as $shooter) {
-            $report = $service->generateReport($this->match, $shooter);
-            \Illuminate\Support\Facades\Mail::to($shooter->user->email)
-                ->queue(new \App\Mail\ShooterMatchReport($report));
-        }
-
-        Flux::toast("Match reports queued for {$shooters->count()} shooters.", variant: 'success');
+        Flux::toast("Match reports queued for {$result['queued']} shooters. Run it again any time to resend.", variant: 'success');
     }
 
     public function toggleScoresPublished(): void

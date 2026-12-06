@@ -92,6 +92,13 @@ new #[Layout('components.layouts.app')]
                 } catch (\Throwable $e) {
                     \Illuminate\Support\Facades\Log::warning('Achievement evaluation failed on publish', ['match' => $this->match->id, 'error' => $e->getMessage()]);
                 }
+
+                // Same schedule as Scoring and Setup. Completing while scores
+                // are hidden skips the job; publishing from this hub is the
+                // path that has to queue it.
+                if ($this->match->status === MatchStatus::Completed) {
+                    \App\Jobs\SendPostMatchNotifications::dispatch($this->match)->delay(now()->addHour());
+                }
             }
 
             Flux::toast($newValue ? 'Scores are now live.' : 'Scores hidden from public.', variant: 'success');

@@ -2,7 +2,6 @@
 
 namespace App\Jobs;
 
-use App\Mail\ShooterMatchReport;
 use App\Models\ShootingMatch;
 use App\Notifications\ScoresPublishedNotification;
 use App\Services\MatchReportService;
@@ -13,7 +12,6 @@ use Illuminate\Foundation\Bus\Dispatchable;
 use Illuminate\Queue\InteractsWithQueue;
 use Illuminate\Queue\SerializesModels;
 use Illuminate\Support\Facades\Log;
-use Illuminate\Support\Facades\Mail;
 
 class SendPostMatchNotifications implements ShouldQueue
 {
@@ -29,8 +27,9 @@ class SendPostMatchNotifications implements ShouldQueue
     {
         $match = $this->match->fresh();
 
-        if (!$match || $match->status->value !== 'completed') {
+        if (! $match || $match->status->value !== 'completed') {
             Log::info('SendPostMatchNotifications: match no longer completed, skipping', ['match_id' => $this->match->id]);
+
             return;
         }
 
@@ -54,23 +53,13 @@ class SendPostMatchNotifications implements ShouldQueue
             }
         }
 
-        $emailableShooters = $reportService->getEmailableShooters($match);
-
-        foreach ($emailableShooters as $shooter) {
-            if ($shooter->user && $shooter->user->wantsEmailNotification('scores_published')) {
-                try {
-                    $report = $reportService->generateReport($match, $shooter);
-                    Mail::to($shooter->user->email)->queue(new ShooterMatchReport($report));
-                } catch (\Throwable $e) {
-                    Log::warning('Match report email failed', ['shooter' => $shooter->id, 'error' => $e->getMessage()]);
-                }
-            }
-        }
+        $reports = $reportService->queueShooterReportEmails($match);
 
         Log::info('SendPostMatchNotifications: completed', [
             'match_id' => $match->id,
             'notifications' => $users->count(),
-            'reports' => $emailableShooters->count(),
+            'reports' => $reports['queued'],
+            'reports_eligible' => $reports['eligible'],
         ]);
     }
 }

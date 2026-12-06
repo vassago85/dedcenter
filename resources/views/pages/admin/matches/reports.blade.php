@@ -5,7 +5,6 @@ use App\Enums\MatchStatus;
 use App\Models\ShootingMatch;
 use App\Services\MatchReportService;
 use Flux\Flux;
-use Illuminate\Support\Facades\Mail;
 use Livewire\Attributes\Layout;
 use Livewire\Volt\Component;
 
@@ -49,21 +48,14 @@ class extends Component
 
     public function sendMatchReports(): void
     {
-        $service = app(MatchReportService::class);
-        $shooters = $service->getEmailableShooters($this->match);
+        $result = app(MatchReportService::class)->queueShooterReportEmails($this->match);
 
-        if ($shooters->isEmpty()) {
+        if ($result['eligible'] === 0) {
             Flux::toast('No shooters with linked email addresses found — nothing to send.', variant: 'warning');
             return;
         }
 
-        foreach ($shooters as $shooter) {
-            $report = $service->generateReport($this->match, $shooter);
-            Mail::to($shooter->user->email)
-                ->queue(new \App\Mail\ShooterMatchReport($report));
-        }
-
-        Flux::toast("Match reports queued for {$shooters->count()} shooters.", variant: 'success');
+        Flux::toast("Match reports queued for {$result['queued']} shooters. Run it again any time to resend.", variant: 'success');
     }
 
     public function with(): array
@@ -199,7 +191,7 @@ class extends Component
                 <div class="min-w-0 flex-1">
                     <h3 class="text-base font-semibold text-primary">Shooter match reports</h3>
                     <p class="mt-0.5 text-xs text-muted">
-                        Personal post-match email with their score, placement, badges earned, and a shareable link. Auto-sent 1 hour after the match is marked Completed.
+                        Personal post-match email with their score, placement, and badges. Queued automatically one hour after the match is completed with scores published. Send again any time — each click emails every linked shooter another copy.
                     </p>
                     <p class="mt-1.5 text-[11px] text-muted">
                         <span class="font-semibold tabular-nums text-secondary">{{ $emailableCount }}</span>
@@ -220,12 +212,12 @@ class extends Component
                 <button
                     type="button"
                     wire:click="sendMatchReports"
-                    wire:confirm="Send the shooter report email NOW to all linked recipients? Reports are also sent automatically 1 hour after the match is marked Completed — only send manually if you've delayed completion or want to resend."
+                    wire:confirm="Email the shooter report now to every linked shooter? This sends a new copy even if they already received one."
                     @disabled($emailableCount === 0)
                     class="inline-flex flex-1 items-center justify-center gap-2 rounded-lg bg-emerald-600 px-4 py-2.5 text-sm font-bold text-white transition-colors hover:bg-emerald-500 disabled:cursor-not-allowed disabled:opacity-40"
                 >
                     <x-icon name="share" class="h-4 w-4" />
-                    Send Reports Now
+                    Send or resend reports
                 </button>
             </div>
         </section>

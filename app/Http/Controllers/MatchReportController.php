@@ -2,13 +2,11 @@
 
 namespace App\Http\Controllers;
 
-use App\Mail\ShooterMatchReport;
 use App\Models\Organization;
-use App\Models\ShootingMatch;
 use App\Models\Shooter;
+use App\Models\ShootingMatch;
 use App\Services\MatchReportService;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Str;
 
 class MatchReportController extends Controller
@@ -190,20 +188,13 @@ class MatchReportController extends Controller
         // action → match-director bar (not any range officer).
         abort_unless($request->user()->can('manage', $match), 403, 'Only match directors can send reports to all shooters.');
 
-        $shooters = $this->reportService->getEmailableShooters($match);
+        $result = $this->reportService->queueShooterReportEmails($match);
 
-        if ($shooters->isEmpty()) {
+        if ($result['eligible'] === 0) {
             return back()->with('error', 'No shooters with email addresses found.');
         }
 
-        $sent = 0;
-        foreach ($shooters as $shooter) {
-            $report = $this->reportService->generateReport($match, $shooter);
-            Mail::to($shooter->user->email)->queue(new ShooterMatchReport($report));
-            $sent++;
-        }
-
-        return back()->with('success', "Match reports queued for {$sent} shooters.");
+        return back()->with('success', "Match reports queued for {$result['queued']} shooters.");
     }
 
     public function download(Request $request, ShootingMatch $match)
