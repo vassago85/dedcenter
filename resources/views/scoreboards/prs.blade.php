@@ -22,15 +22,15 @@
         @if($divisions->isNotEmpty())
             <div class="-mx-1 flex flex-nowrap gap-2 overflow-x-auto px-1 pb-1 sm:mx-0 sm:px-0 [scrollbar-width:thin]">
                 <span class="shrink-0 self-center pr-1 text-xs text-muted/60">DIV</span>
-                <button type="button" wire:click="filterDivision(null)"
-                        class="shrink-0 rounded-lg px-3 py-2 text-xs font-medium transition-colors sm:px-4 sm:text-sm {{ !$activeDivision ? 'bg-accent text-primary' : 'bg-surface text-muted hover:bg-surface-2' }}">
+                <a data-sb-nav href="{{ $sbUrl(['division' => null, 'expand' => null]) }}"
+                        class="no-underline shrink-0 rounded-lg px-3 py-2 text-xs font-medium transition-colors sm:px-4 sm:text-sm {{ !$activeDivision ? 'bg-accent text-primary' : 'bg-surface text-muted hover:bg-surface-2' }}">
                     All
-                </button>
+                </a>
                 @foreach($divisions as $div)
-                    <button type="button" wire:click="filterDivision({{ $div->id }})"
-                            class="shrink-0 rounded-lg px-3 py-2 text-xs font-medium transition-colors sm:px-4 sm:text-sm {{ $activeDivision === $div->id ? 'bg-accent text-primary' : 'bg-surface text-muted hover:bg-surface-2' }}">
+                    <a data-sb-nav href="{{ $sbUrl(['division' => $div->id, 'expand' => null]) }}"
+                            class="no-underline shrink-0 rounded-lg px-3 py-2 text-xs font-medium transition-colors sm:px-4 sm:text-sm {{ $activeDivision === $div->id ? 'bg-accent text-primary' : 'bg-surface text-muted hover:bg-surface-2' }}">
                         {{ $div->name }}
-                    </button>
+                    </a>
                 @endforeach
             </div>
         @endif
@@ -38,15 +38,15 @@
         @if($categories->isNotEmpty())
             <div class="-mx-1 flex flex-nowrap gap-2 overflow-x-auto px-1 pb-1 sm:mx-0 sm:px-0 [scrollbar-width:thin]">
                 <span class="shrink-0 self-center pr-1 text-xs text-muted/60">CAT</span>
-                <button type="button" wire:click="filterCategory(null)"
-                        class="shrink-0 rounded-lg px-3 py-2 text-xs font-medium transition-colors sm:text-sm {{ !$activeCategory ? 'bg-accent text-primary' : 'bg-surface text-muted hover:bg-surface-2' }}">
+                <a data-sb-nav href="{{ $sbUrl(['category' => null, 'expand' => null]) }}"
+                        class="no-underline shrink-0 rounded-lg px-3 py-2 text-xs font-medium transition-colors sm:text-sm {{ !$activeCategory ? 'bg-accent text-primary' : 'bg-surface text-muted hover:bg-surface-2' }}">
                     All
-                </button>
+                </a>
                 @foreach($categories as $cat)
-                    <button type="button" wire:click="filterCategory({{ $cat->id }})"
+                    <a data-sb-nav href="{{ $sbUrl(['category' => $cat->id, 'expand' => null]) }}"
                             class="shrink-0 rounded-lg px-3 py-2 text-xs font-medium transition-colors sm:text-sm {{ $activeCategory === $cat->id ? 'bg-accent text-primary' : 'bg-surface text-muted hover:bg-surface-2' }}">
                         {{ $cat->name }}
-                    </button>
+                    </a>
                 @endforeach
             </div>
         @endif

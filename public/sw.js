@@ -2,7 +2,7 @@ if (typeof ServiceWorkerGlobalScope === 'undefined') {
     // Loaded as a regular page script — do nothing
 } else {
 
-const CACHE_NAME = 'deadcenter-v25';
+const CACHE_NAME = 'deadcenter-v26';
 const STATIC_ASSETS = [
     '/offline.html',
     '/manifest.json',
@@ -16,6 +16,7 @@ const STATIC_ASSETS = [
 const NEVER_CACHE_PATTERNS = [
     /^\/score(\/|$)/,
     /^\/live(\/|$)/,
+    /^\/scoreboard(\/|$)/,
     /^\/scoreboard\/[^/]+\/export\//,
     /^\/matches\/[^/]+\/(report|export|my-report|matchbook)(\/|$)/,
     /^\/admin\/matches\/[^/]+\/(report|export|matchbook)(\/|$)/,

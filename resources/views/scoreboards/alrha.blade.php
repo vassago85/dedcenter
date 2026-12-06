@@ -52,15 +52,15 @@
         @if(count($alrhaClasses) > 1)
             <div class="-mx-1 flex flex-nowrap gap-2 overflow-x-auto px-1 pb-1 sm:mx-0 sm:px-0 [scrollbar-width:thin]">
                 <span class="shrink-0 self-center pr-1 text-xs text-muted/60">CLASS</span>
-                <button type="button" wire:click="filterAlrhaClass(null)"
-                        class="shrink-0 rounded-lg px-3 py-2 text-xs font-medium transition-colors sm:px-4 sm:text-sm {{ !$activeAlrhaClass ? 'bg-accent text-primary' : 'bg-surface text-muted hover:bg-surface-2' }}">
+                <a data-sb-nav href="{{ $sbUrl(['class' => null, 'expand' => null]) }}"
+                        class="no-underline shrink-0 rounded-lg px-3 py-2 text-xs font-medium transition-colors sm:px-4 sm:text-sm {{ !$activeAlrhaClass ? 'bg-accent text-primary' : 'bg-surface text-muted hover:bg-surface-2' }}">
                     All
-                </button>
+                </a>
                 @foreach($alrhaClasses as $alrhaClass)
-                    <button type="button" wire:click="filterAlrhaClass('{{ $alrhaClass->value }}')"
-                            class="shrink-0 rounded-lg px-3 py-2 text-xs font-medium transition-colors sm:px-4 sm:text-sm {{ $activeAlrhaClass === $alrhaClass->value ? 'bg-accent text-primary' : 'bg-surface text-muted hover:bg-surface-2' }}">
+                    <a data-sb-nav href="{{ $sbUrl(['class' => $alrhaClass->value, 'expand' => null]) }}"
+                            class="no-underline shrink-0 rounded-lg px-3 py-2 text-xs font-medium transition-colors sm:px-4 sm:text-sm {{ $activeAlrhaClass === $alrhaClass->value ? 'bg-accent text-primary' : 'bg-surface text-muted hover:bg-surface-2' }}">
                         {{ $alrhaClass->label() }}
-                    </button>
+                    </a>
                 @endforeach
             </div>
         @endif
@@ -68,15 +68,15 @@
         @if($divisions->isNotEmpty())
             <div class="-mx-1 flex flex-nowrap gap-2 overflow-x-auto px-1 pb-1 sm:mx-0 sm:px-0 [scrollbar-width:thin]">
                 <span class="shrink-0 self-center pr-1 text-xs text-muted/60">DIV</span>
-                <button type="button" wire:click="filterDivision(null)"
-                        class="shrink-0 rounded-lg px-3 py-2 text-xs font-medium transition-colors sm:px-4 sm:text-sm {{ !$activeDivision ? 'bg-accent text-primary' : 'bg-surface text-muted hover:bg-surface-2' }}">
+                <a data-sb-nav href="{{ $sbUrl(['division' => null, 'expand' => null]) }}"
+                        class="no-underline shrink-0 rounded-lg px-3 py-2 text-xs font-medium transition-colors sm:px-4 sm:text-sm {{ !$activeDivision ? 'bg-accent text-primary' : 'bg-surface text-muted hover:bg-surface-2' }}">
                     All
-                </button>
+                </a>
                 @foreach($divisions as $div)
-                    <button type="button" wire:click="filterDivision({{ $div->id }})"
-                            class="shrink-0 rounded-lg px-3 py-2 text-xs font-medium transition-colors sm:px-4 sm:text-sm {{ $activeDivision === $div->id ? 'bg-accent text-primary' : 'bg-surface text-muted hover:bg-surface-2' }}">
+                    <a data-sb-nav href="{{ $sbUrl(['division' => $div->id, 'expand' => null]) }}"
+                            class="no-underline shrink-0 rounded-lg px-3 py-2 text-xs font-medium transition-colors sm:px-4 sm:text-sm {{ $activeDivision === $div->id ? 'bg-accent text-primary' : 'bg-surface text-muted hover:bg-surface-2' }}">
                         {{ $div->name }}
-                    </button>
+                    </a>
                 @endforeach
             </div>
         @endif
@@ -84,15 +84,15 @@
         @if($categories->isNotEmpty())
             <div class="-mx-1 flex flex-nowrap gap-2 overflow-x-auto px-1 pb-1 sm:mx-0 sm:px-0 [scrollbar-width:thin]">
                 <span class="shrink-0 self-center pr-1 text-xs text-muted/60">CAT</span>
-                <button type="button" wire:click="filterCategory(null)"
-                        class="shrink-0 rounded-lg px-3 py-2 text-xs font-medium transition-colors sm:text-sm {{ !$activeCategory ? 'bg-accent text-primary' : 'bg-surface text-muted hover:bg-surface-2' }}">
+                <a data-sb-nav href="{{ $sbUrl(['category' => null, 'expand' => null]) }}"
+                        class="no-underline shrink-0 rounded-lg px-3 py-2 text-xs font-medium transition-colors sm:text-sm {{ !$activeCategory ? 'bg-accent text-primary' : 'bg-surface text-muted hover:bg-surface-2' }}">
                     All
-                </button>
+                </a>
                 @foreach($categories as $cat)
-                    <button type="button" wire:click="filterCategory({{ $cat->id }})"
-                            class="shrink-0 rounded-lg px-3 py-2 text-xs font-medium transition-colors sm:text-sm {{ $activeCategory === $cat->id ? 'bg-accent text-primary' : 'bg-surface text-muted hover:bg-surface-2' }}">
+                    <a data-sb-nav href="{{ $sbUrl(['category' => $cat->id, 'expand' => null]) }}"
+                            class="no-underline shrink-0 rounded-lg px-3 py-2 text-xs font-medium transition-colors sm:text-sm {{ $activeCategory === $cat->id ? 'bg-accent text-primary' : 'bg-surface text-muted hover:bg-surface-2' }}">
                         {{ $cat->name }}
-                    </button>
+                    </a>
                 @endforeach
             </div>
         @endif
@@ -103,28 +103,28 @@
      Tab bar — Standings · Cold Bore · Teams · Categories
      ============================================================ --}}
 <div class="mb-4 flex min-w-0 flex-wrap gap-2">
-    <button type="button" wire:click="setTab('standings')"
-            class="min-w-0 flex-1 rounded-lg px-3 py-2 text-xs font-bold transition-colors sm:flex-none sm:px-5 sm:py-2.5 sm:text-sm {{ $alrhaTab === 'standings' ? 'bg-emerald-700 text-white' : 'bg-surface text-muted hover:bg-surface-2' }}">
+    <a data-sb-nav role="tab" href="{{ $sbUrl(['tab' => null, 'expand' => null]) }}"
+            class="no-underline min-w-0 flex-1 rounded-lg px-3 py-2 text-center text-xs font-bold transition-colors sm:flex-none sm:px-5 sm:py-2.5 sm:text-sm {{ $alrhaTab === 'standings' ? 'bg-emerald-700 text-white' : 'bg-surface text-muted hover:bg-surface-2' }}">
         Standings
-    </button>
-    <button type="button" wire:click="setTab('cbc')"
-            class="min-w-0 flex-1 rounded-lg px-3 py-2 text-xs font-bold transition-colors sm:flex-none sm:px-5 sm:py-2.5 sm:text-sm {{ $alrhaTab === 'cbc' ? 'bg-emerald-700 text-white' : 'bg-surface text-muted hover:bg-surface-2' }}">
+    </a>
+    <a data-sb-nav role="tab" href="{{ $sbUrl(['tab' => 'cbc', 'expand' => null]) }}"
+            class="no-underline min-w-0 flex-1 rounded-lg px-3 py-2 text-center text-xs font-bold transition-colors sm:flex-none sm:px-5 sm:py-2.5 sm:text-sm {{ $alrhaTab === 'cbc' ? 'bg-emerald-700 text-white' : 'bg-surface text-muted hover:bg-surface-2' }}">
         Cold Bore Challenge
-    </button>
+    </a>
     @if($hasHuntersBlock)
-        <button type="button" wire:click="setTab('teams')"
-                class="min-w-0 flex-1 rounded-lg px-3 py-2 text-xs font-bold transition-colors sm:flex-none sm:px-5 sm:py-2.5 sm:text-sm {{ $alrhaTab === 'teams' ? 'bg-indigo-600 text-white' : 'bg-surface text-muted hover:bg-surface-2' }}">
+        <a data-sb-nav role="tab" href="{{ $sbUrl(['tab' => 'teams', 'expand' => null]) }}"
+                class="no-underline min-w-0 flex-1 rounded-lg px-3 py-2 text-center text-xs font-bold transition-colors sm:flex-none sm:px-5 sm:py-2.5 sm:text-sm {{ $alrhaTab === 'teams' ? 'bg-indigo-600 text-white' : 'bg-surface text-muted hover:bg-surface-2' }}">
             Teams
-        </button>
+        </a>
     @endif
-    <button type="button" wire:click="setTab('categories')"
-            class="min-w-0 flex-1 rounded-lg px-3 py-2 text-xs font-bold transition-colors sm:flex-none sm:px-5 sm:py-2.5 sm:text-sm {{ $alrhaTab === 'categories' ? 'bg-emerald-700 text-white' : 'bg-surface text-muted hover:bg-surface-2' }}">
+    <a data-sb-nav role="tab" href="{{ $sbUrl(['tab' => 'categories', 'expand' => null]) }}"
+            class="no-underline min-w-0 flex-1 rounded-lg px-3 py-2 text-center text-xs font-bold transition-colors sm:flex-none sm:px-5 sm:py-2.5 sm:text-sm {{ $alrhaTab === 'categories' ? 'bg-emerald-700 text-white' : 'bg-surface text-muted hover:bg-surface-2' }}">
         Categories
-    </button>
-    <button type="button" wire:click="setTab('prize-book')"
-            class="min-w-0 flex-1 rounded-lg px-3 py-2 text-xs font-bold transition-colors sm:flex-none sm:px-5 sm:py-2.5 sm:text-sm {{ $alrhaTab === 'prize-book' ? 'bg-amber-600 text-white' : 'bg-surface text-muted hover:bg-surface-2' }}">
+    </a>
+    <a data-sb-nav role="tab" href="{{ $sbUrl(['tab' => 'prize-book', 'expand' => null]) }}"
+            class="no-underline min-w-0 flex-1 rounded-lg px-3 py-2 text-center text-xs font-bold transition-colors sm:flex-none sm:px-5 sm:py-2.5 sm:text-sm {{ $alrhaTab === 'prize-book' ? 'bg-amber-600 text-white' : 'bg-surface text-muted hover:bg-surface-2' }}">
         Prize Book
-    </button>
+    </a>
 </div>
 
 {{-- ============================================================
@@ -184,7 +184,7 @@
                                 $isExpanded = $expandedShooterId === $shooterId;
                             @endphp
                             <tr class="{{ $rowClass }} transition-colors {{ $isCoached ? 'opacity-70' : '' }} {{ $hasStages ? 'cursor-pointer hover:bg-surface/50' : '' }}"
-                                @if($hasStages) wire:click="toggleExpand({{ $shooterId }})" @endif>
+                                @if($hasStages) data-sb-href="{{ $sbUrl(['expand' => $isExpanded ? null : $shooterId]) }}" tabindex="0" role="button" @endif>
                                 <td class="px-2 py-2 sm:px-6 sm:py-4">
                                     @if($showPodiumCrest)
                                         <div class="flex items-center gap-2 sm:gap-3">
@@ -200,7 +200,7 @@
                                 <td class="max-w-[8rem] px-2 py-2 text-sm font-semibold sm:max-w-none sm:px-6 sm:py-4 sm:text-xl lg:text-2xl">
                                     <div class="flex flex-wrap items-center gap-x-2 gap-y-1">
                                         @if($shooterUserId)
-                                            <a href="{{ route('shooter.profile', $shooterUserId) }}" wire:click.stop class="line-clamp-2 text-primary hover:underline sm:line-clamp-none" title="{{ $row['name'] ?? '' }}">{{ $row['name'] ?? '' }}</a>
+                                            <a href="{{ route('shooter.profile', $shooterUserId) }}" class="line-clamp-2 text-primary hover:underline sm:line-clamp-none" title="{{ $row['name'] ?? '' }}">{{ $row['name'] ?? '' }}</a>
                                         @else
                                             <span class="line-clamp-2 text-primary sm:line-clamp-none" title="{{ $row['name'] ?? '' }}">{{ $row['name'] ?? '' }}</span>
                                         @endif
@@ -385,7 +385,7 @@
                     $canExpand = ($s1Row && ! empty($s1Row['stages'])) || ($s2Row && ! empty($s2Row['stages']));
                 @endphp
                 <div class="rounded-2xl border border-border {{ $ringClass }} ring-1 px-4 py-3 sm:px-5 sm:py-4 {{ $canExpand ? 'cursor-pointer hover:bg-surface/40' : '' }}"
-                    @if($canExpand) wire:click="toggleExpand({{ $teamToggleKey }})" @endif>
+                    @if($canExpand) data-sb-href="{{ $sbUrl(['expand' => $isTeamExpanded ? null : $teamToggleKey]) }}" tabindex="0" role="button" @endif>
                     @php
                         // Prize table ranks Hunters *teams*, so the team's
                         // registered name is the primary label. The pair
@@ -448,7 +448,7 @@
                     </div>
 
                     @if($isTeamExpanded)
-                        <div class="mt-3 space-y-4" wire:click.stop>
+                        <div class="mt-3 space-y-4" data-sb-stop>
                             @if($s1Row)
                                 <div>
                                     <div class="mb-2 text-xs font-bold uppercase tracking-wider text-muted">{{ $team['shooter_1_name'] ?? 'Shooter 1' }}</div>

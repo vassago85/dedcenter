@@ -1,3 +1,9 @@
+{{-- Live scoreboard polls fetch this layout with ?fragment=1 and only
+     need the page HTML. Skip the shell so the response stays small. --}}
+@if(request()->boolean('fragment') && request()->routeIs('scoreboard'))
+    {{ $slot }}
+    @php return; @endphp
+@endif
 <!DOCTYPE html>
 <html lang="{{ str_replace('_', '-', app()->getLocale()) }}" class="dark">
 <head>

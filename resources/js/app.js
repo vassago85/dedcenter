@@ -1,4 +1,5 @@
 import './bootstrap';
+import './scoreboard-live';
 
 // Livewire hardening for browser-extension noise.
 //

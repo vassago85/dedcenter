@@ -56,6 +56,25 @@ it('lets a match director preview hidden scores with a banner', function () {
         ->assertDontSee('Results not published yet');
 });
 
+it('arms a live refresh for every sport without a manual reload', function () {
+    $this->match->update([
+        'status' => MatchStatus::Active,
+        'scores_published' => true,
+    ]);
+
+    $this->get(route('scoreboard', $this->match))
+        ->assertOk()
+        ->assertSee('data-scoreboard-live', false)
+        ->assertSee('data-poll-ms="5000"', false)
+        ->assertSee('Updates on its own every 5 seconds', false);
+
+    $this->get(route('scoreboard', $this->match).'?fragment=1')
+        ->assertOk()
+        ->assertSee('data-scoreboard-live', false)
+        ->assertSee('Zed Zephyr', false)
+        ->assertDontSee('<!DOCTYPE html>', false);
+});
+
 it('shows scores publicly once published', function () {
     $this->match->update(['scores_published' => true]);
 

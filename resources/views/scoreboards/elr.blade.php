@@ -24,15 +24,15 @@
         @if($divisions->isNotEmpty())
             <div class="-mx-1 flex flex-nowrap gap-2 overflow-x-auto px-1 pb-1 sm:mx-0 sm:px-0 [scrollbar-width:thin]">
                 <span class="shrink-0 self-center pr-1 text-xs text-muted/60">DIV</span>
-                <button type="button" wire:click="filterDivision(null)"
-                        class="shrink-0 rounded-lg px-3 py-2 text-xs font-medium transition-colors sm:px-4 sm:text-sm {{ !$activeDivision ? 'bg-accent text-primary' : 'bg-surface text-muted hover:bg-surface-2' }}">
+                <a data-sb-nav href="{{ $sbUrl(['division' => null, 'expand' => null]) }}"
+                        class="no-underline shrink-0 rounded-lg px-3 py-2 text-xs font-medium transition-colors sm:px-4 sm:text-sm {{ !$activeDivision ? 'bg-accent text-primary' : 'bg-surface text-muted hover:bg-surface-2' }}">
                     All
-                </button>
+                </a>
                 @foreach($divisions as $div)
-                    <button type="button" wire:click="filterDivision({{ $div->id }})"
-                            class="shrink-0 rounded-lg px-3 py-2 text-xs font-medium transition-colors sm:px-4 sm:text-sm {{ $activeDivision === $div->id ? 'bg-accent text-primary' : 'bg-surface text-muted hover:bg-surface-2' }}">
+                    <a data-sb-nav href="{{ $sbUrl(['division' => $div->id, 'expand' => null]) }}"
+                            class="no-underline shrink-0 rounded-lg px-3 py-2 text-xs font-medium transition-colors sm:px-4 sm:text-sm {{ $activeDivision === $div->id ? 'bg-accent text-primary' : 'bg-surface text-muted hover:bg-surface-2' }}">
                         {{ $div->name }}
-                    </button>
+                    </a>
                 @endforeach
             </div>
         @endif
@@ -40,15 +40,15 @@
         @if($categories->isNotEmpty())
             <div class="-mx-1 flex flex-nowrap gap-2 overflow-x-auto px-1 pb-1 sm:mx-0 sm:px-0 [scrollbar-width:thin]">
                 <span class="shrink-0 self-center pr-1 text-xs text-muted/60">CAT</span>
-                <button type="button" wire:click="filterCategory(null)"
-                        class="shrink-0 rounded-lg px-3 py-2 text-xs font-medium transition-colors sm:text-sm {{ !$activeCategory ? 'bg-accent text-primary' : 'bg-surface text-muted hover:bg-surface-2' }}">
+                <a data-sb-nav href="{{ $sbUrl(['category' => null, 'expand' => null]) }}"
+                        class="no-underline shrink-0 rounded-lg px-3 py-2 text-xs font-medium transition-colors sm:text-sm {{ !$activeCategory ? 'bg-accent text-primary' : 'bg-surface text-muted hover:bg-surface-2' }}">
                     All
-                </button>
+                </a>
                 @foreach($categories as $cat)
-                    <button type="button" wire:click="filterCategory({{ $cat->id }})"
-                            class="shrink-0 rounded-lg px-3 py-2 text-xs font-medium transition-colors sm:text-sm {{ $activeCategory === $cat->id ? 'bg-accent text-primary' : 'bg-surface text-muted hover:bg-surface-2' }}">
+                    <a data-sb-nav href="{{ $sbUrl(['category' => $cat->id, 'expand' => null]) }}"
+                            class="no-underline shrink-0 rounded-lg px-3 py-2 text-xs font-medium transition-colors sm:text-sm {{ $activeCategory === $cat->id ? 'bg-accent text-primary' : 'bg-surface text-muted hover:bg-surface-2' }}">
                         {{ $cat->name }}
-                    </button>
+                    </a>
                 @endforeach
             </div>
         @endif
@@ -60,14 +60,14 @@
      lockstep with what the ELR service returns. --}}
 @if($isTeamEvent)
     <div class="mb-4 flex min-w-0 flex-wrap gap-2">
-        <button type="button" wire:click="setTab('main')"
-                class="min-w-0 flex-1 rounded-lg px-3 py-2 text-xs font-bold transition-colors sm:flex-none sm:px-5 sm:py-2.5 sm:text-sm {{ $activeTab !== 'teams' ? 'bg-accent text-primary' : 'bg-surface text-muted hover:bg-surface-2' }}">
+        <a data-sb-nav role="tab" href="{{ $sbUrl(['tab' => null, 'expand' => null]) }}"
+                class="no-underline min-w-0 flex-1 rounded-lg px-3 py-2 text-center text-xs font-bold transition-colors sm:flex-none sm:px-5 sm:py-2.5 sm:text-sm {{ $activeTab !== 'teams' ? 'bg-accent text-primary' : 'bg-surface text-muted hover:bg-surface-2' }}">
             Scoreboard
-        </button>
-        <button type="button" wire:click="setTab('teams')"
-                class="min-w-0 flex-1 rounded-lg px-3 py-2 text-xs font-bold transition-colors sm:flex-none sm:px-5 sm:py-2.5 sm:text-sm {{ $activeTab === 'teams' ? 'bg-indigo-600 text-primary' : 'bg-surface text-muted hover:bg-surface-2' }}">
+        </a>
+        <a data-sb-nav role="tab" href="{{ $sbUrl(['tab' => 'teams', 'expand' => null]) }}"
+                class="no-underline min-w-0 flex-1 rounded-lg px-3 py-2 text-center text-xs font-bold transition-colors sm:flex-none sm:px-5 sm:py-2.5 sm:text-sm {{ $activeTab === 'teams' ? 'bg-indigo-600 text-primary' : 'bg-surface text-muted hover:bg-surface-2' }}">
             Teams
-        </button>
+        </a>
     </div>
 @endif
 
@@ -144,7 +144,7 @@
                         && ($match->status === \App\Enums\MatchStatus::Completed || $match->status === \App\Enums\MatchStatus::Active);
                 @endphp
                 <tr class="{{ $rowClass }} transition-colors {{ $hasElrStages ? 'cursor-pointer hover:bg-surface/50' : '' }}"
-                    @if($hasElrStages) wire:click="toggleExpand({{ $shooter->id }})" @endif>
+                    @if($hasElrStages) data-sb-href="{{ $sbUrl(['expand' => $isExpanded ? null : $shooter->id]) }}" tabindex="0" role="button" @endif>
                     <td class="px-2 py-2 sm:px-6 sm:py-4" @if($isNoShowRow) title="Did not attend" @endif>
                         @if($showPodiumCrest)
                             <div class="flex items-center gap-2 sm:gap-3">
@@ -159,14 +159,14 @@
                     </td>
                     <td class="max-w-[8rem] px-2 py-2 text-sm font-semibold sm:max-w-[14rem] sm:px-6 sm:py-4 sm:text-xl lg:max-w-none lg:text-2xl">
                         @if($shooterIsRealUser)
-                            <a href="{{ route('shooter.profile', $shooter->user_id) }}" wire:click.stop
+                            <a href="{{ route('shooter.profile', $shooter->user_id) }}"
                                class="line-clamp-2 text-primary hover:underline sm:line-clamp-none" title="{{ $shooter->name }}">{{ $shooter->name }}</a>
                         @else
                             <div class="flex flex-wrap items-center gap-1.5">
                                 <span class="line-clamp-2 text-primary sm:line-clamp-none" title="{{ $shooter->name }}">{{ $shooter->name }}</span>
                                 @if($canClaimRow)
                                     <a href="{{ app_url('/claim?match=' . $match->id . '&shooter=' . $shooter->id) }}"
-                                       wire:click.stop
+                                       data-sb-stop
                                        class="inline-flex items-center gap-1 rounded-full border border-accent/40 bg-accent/10 px-2 py-0.5 text-[9px] font-bold uppercase tracking-wide text-accent transition-colors hover:border-accent hover:bg-accent/20 hover:text-white sm:text-[10px]"
                                        title="Link this result to your DeadCenter account (admin approval required)">
                                         <span class="h-1 w-1 rounded-full bg-accent"></span>

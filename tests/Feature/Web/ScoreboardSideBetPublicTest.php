@@ -63,6 +63,13 @@ beforeEach(function () {
     $flush($this->bob, $this->targetSets[1]);
 });
 
+it('opens the side bet tab from the address bar', function () {
+    $this->get(route('scoreboard', $this->match).'?tab=sidebet')
+        ->assertOk()
+        ->assertSee('Side Bet Winner')
+        ->assertSee('Alice Ace');
+});
+
 it('shows a public Side Bet tab on the scoreboard', function () {
     $this->get(route('scoreboard', $this->match))
         ->assertOk()
@@ -90,5 +97,5 @@ it('does not show the Side Bet tab when side bet is disabled', function () {
 
     $html = $this->get(route('scoreboard', $this->match))->assertOk()->getContent();
 
-    expect($html)->not->toContain("setTab('sidebet')");
+    expect($html)->not->toContain('tab=sidebet');
 });

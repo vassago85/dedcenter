@@ -1,5 +1,7 @@
 <?php
 
+use App\Enums\AlrhaClass;
+use App\Enums\MatchStatus;
 use App\Models\ShootingMatch;
 use App\Models\Score;
 use App\Models\StageTime;
@@ -20,6 +22,42 @@ new #[Layout('components.layouts.app')]
     // other value is a division-pairing category label like "Minor/Minor",
     // "Minor/Major" or "Major/Major" (Team::divisionCategoryLabel()).
     public string $teamCategoryView = 'all';
+
+    public function mount(ShootingMatch $match): void
+    {
+        $this->match = $match;
+
+        // The live script refetches this page with the address bar's query
+        // string, so filters, tabs and the open row have to survive a GET
+        // for every sport. Livewire calls below still work for tests.
+        $division = request()->query('division');
+        $this->activeDivision = is_numeric($division) ? (int) $division : null;
+
+        $category = request()->query('category');
+        $this->activeCategory = is_numeric($category) ? (int) $category : null;
+
+        $class = request()->query('class');
+        if (is_string($class) && AlrhaClass::tryFrom($class)) {
+            $this->activeAlrhaClass = $class;
+        }
+
+        $tab = request()->query('tab');
+        $allowedTabs = ['main', 'detailed', 'teams', 'royalflush', 'sidebet', 'badges', 'standings', 'cbc', 'categories', 'prize-book'];
+        if (is_string($tab) && in_array($tab, $allowedTabs, true)) {
+            $this->activeTab = $tab;
+        }
+
+        $team = request()->query('team');
+        if (is_string($team) && $team !== '' && mb_strlen($team) <= 80) {
+            $this->teamCategoryView = $team;
+        }
+
+        $rf = request()->query('rf');
+        $this->rfDistanceFilter = is_numeric($rf) ? (int) $rf : null;
+
+        $expand = request()->query('expand');
+        $this->expandedShooterId = is_numeric($expand) ? (int) $expand : null;
+    }
 
     public function toggleExpand(int $id): void
     {
@@ -702,7 +740,7 @@ new #[Layout('components.layouts.app')]
     }
 }; ?>
 
-<div @if(in_array($match->status, [\App\Enums\MatchStatus::Ready, \App\Enums\MatchStatus::Active], true)) wire:poll.5s.visible @else wire:poll.60s.visible @endif class="scoreboard-page min-h-screen min-w-0 max-w-full overflow-x-hidden bg-app text-primary px-3 py-4 sm:px-6 lg:p-10">
+<div class="scoreboard-page min-h-screen min-w-0 max-w-full overflow-x-hidden bg-app text-primary px-3 py-4 sm:px-6 lg:p-10">
     @php
         $scoreboardUser = auth()->user();
         $scoreboardIsMd = $scoreboardUser && $match->organization_id && $scoreboardUser->isOrgMatchDirector($match->organization);
@@ -717,6 +755,25 @@ new #[Layout('components.layouts.app')]
         // full preview so they can review before publishing.
         $scoresVisibleToViewer = $match->scoresArePublic() || $scoreboardCanManage;
         $scoresHiddenPreview = $scoreboardCanManage && ! $match->scoresArePublic();
+        $scoreboardPollMs = in_array($match->status, [MatchStatus::Ready, MatchStatus::Active], true) ? 5000 : 60000;
+        // Links inside the sport boards. The live script intercepts them and
+        // swaps the board; without JavaScript they are ordinary navigations.
+        // Null clears a key. `expand` is cleared whenever the filter changes
+        // so a row from the previous list cannot stay open.
+        $sbUrl = function (array $overrides) {
+            $query = request()->query();
+            foreach ($overrides as $key => $value) {
+                if ($value === null || $value === '') {
+                    unset($query[$key]);
+                } else {
+                    $query[$key] = $value;
+                }
+            }
+            unset($query['fragment']);
+            $base = url()->current();
+
+            return $query === [] ? $base : $base.'?'.http_build_query($query);
+        };
     @endphp
 
     @if($scoreboardCanManage)
@@ -749,8 +806,9 @@ new #[Layout('components.layouts.app')]
                 {{ $match->date?->format('d M Y') }}
                 @if($match->location) &mdash; {{ $match->location }} @endif
             </p>
-            <p class="mt-0.5 text-xs text-muted/50">Last updated: {{ now()->format('H:i:s') }}</p>
+            <p class="mt-0.5 text-xs text-muted/50" data-scoreboard-clock>Last updated: {{ now()->format('H:i:s') }}</p>
 
+            <div data-scoreboard-progress>
             @if($stageProgress)
                 {{-- Live match progress. "Complete" = every active shooter
                      has a result for that stage; "underway" = at least one
@@ -777,6 +835,7 @@ new #[Layout('components.layouts.app')]
                     </div>
                 </div>
             @endif
+            </div>
             <x-powered-by-block feature="results" :match-id="$match->id" variant="inline" />
             @php
                 $canExport = $scoreboardCanManage;
@@ -840,6 +899,7 @@ new #[Layout('components.layouts.app')]
         />
     </div>
 
+    <div wire:ignore data-scoreboard-live data-poll-ms="{{ $scoreboardPollMs }}">
     @if(! $scoresVisibleToViewer)
         {{-- Public "results pending" state. Scores stay private until the MD
              publishes; the entrant list is fine to show. MD/admin bypass this
@@ -962,10 +1022,11 @@ new #[Layout('components.layouts.app')]
 
 
     @endif {{-- /$scoresVisibleToViewer --}}
+    </div>
 
     <div class="mt-6 flex flex-col gap-2 text-xs text-muted/60 sm:flex-row sm:items-center sm:justify-between sm:text-sm">
         <span class="min-w-0 leading-snug">
-            Auto-refreshes every 5 seconds
+            Updates on its own every {{ $scoreboardPollMs === 5000 ? '5 seconds' : 'minute' }}
             @if($isPrs) &bull; Ranked by total hits, then tiebreaker stage hits, then tiebreaker stage time @endif
         </span>
         <span class="shrink-0">&copy; {{ date('Y') }} DeadCenter</span>

@@ -24,15 +24,15 @@
         @if($divisions->isNotEmpty())
             <div class="-mx-1 flex flex-nowrap gap-2 overflow-x-auto px-1 pb-1 sm:mx-0 sm:px-0 [scrollbar-width:thin]">
                 <span class="shrink-0 self-center pr-1 text-xs text-muted/60">DIV</span>
-                <button type="button" wire:click="filterDivision(null)"
-                        class="shrink-0 rounded-lg px-3 py-2 text-xs font-medium transition-colors sm:px-4 sm:text-sm {{ !$activeDivision ? 'bg-accent text-primary' : 'bg-surface text-muted hover:bg-surface-2' }}">
+                <a data-sb-nav href="{{ $sbUrl(['division' => null, 'expand' => null]) }}"
+                        class="no-underline shrink-0 rounded-lg px-3 py-2 text-xs font-medium transition-colors sm:px-4 sm:text-sm {{ !$activeDivision ? 'bg-accent text-primary' : 'bg-surface text-muted hover:bg-surface-2' }}">
                     All
-                </button>
+                </a>
                 @foreach($divisions as $div)
-                    <button type="button" wire:click="filterDivision({{ $div->id }})"
-                            class="shrink-0 rounded-lg px-3 py-2 text-xs font-medium transition-colors sm:px-4 sm:text-sm {{ $activeDivision === $div->id ? 'bg-accent text-primary' : 'bg-surface text-muted hover:bg-surface-2' }}">
+                    <a data-sb-nav href="{{ $sbUrl(['division' => $div->id, 'expand' => null]) }}"
+                            class="no-underline shrink-0 rounded-lg px-3 py-2 text-xs font-medium transition-colors sm:px-4 sm:text-sm {{ $activeDivision === $div->id ? 'bg-accent text-primary' : 'bg-surface text-muted hover:bg-surface-2' }}">
                         {{ $div->name }}
-                    </button>
+                    </a>
                 @endforeach
             </div>
         @endif
@@ -40,15 +40,15 @@
         @if($categories->isNotEmpty())
             <div class="-mx-1 flex flex-nowrap gap-2 overflow-x-auto px-1 pb-1 sm:mx-0 sm:px-0 [scrollbar-width:thin]">
                 <span class="shrink-0 self-center pr-1 text-xs text-muted/60">CAT</span>
-                <button type="button" wire:click="filterCategory(null)"
-                        class="shrink-0 rounded-lg px-3 py-2 text-xs font-medium transition-colors sm:text-sm {{ !$activeCategory ? 'bg-accent text-primary' : 'bg-surface text-muted hover:bg-surface-2' }}">
+                <a data-sb-nav href="{{ $sbUrl(['category' => null, 'expand' => null]) }}"
+                        class="no-underline shrink-0 rounded-lg px-3 py-2 text-xs font-medium transition-colors sm:text-sm {{ !$activeCategory ? 'bg-accent text-primary' : 'bg-surface text-muted hover:bg-surface-2' }}">
                     All
-                </button>
+                </a>
                 @foreach($categories as $cat)
-                    <button type="button" wire:click="filterCategory({{ $cat->id }})"
-                            class="shrink-0 rounded-lg px-3 py-2 text-xs font-medium transition-colors sm:text-sm {{ $activeCategory === $cat->id ? 'bg-accent text-primary' : 'bg-surface text-muted hover:bg-surface-2' }}">
+                    <a data-sb-nav href="{{ $sbUrl(['category' => $cat->id, 'expand' => null]) }}"
+                            class="no-underline shrink-0 rounded-lg px-3 py-2 text-xs font-medium transition-colors sm:text-sm {{ $activeCategory === $cat->id ? 'bg-accent text-primary' : 'bg-surface text-muted hover:bg-surface-2' }}">
                         {{ $cat->name }}
-                    </button>
+                    </a>
                 @endforeach
             </div>
         @endif
@@ -60,37 +60,37 @@
      ============================================================ --}}
 @if($isStandard || $royalFlushEnabled || $isTeamEvent)
     <div class="mb-4 flex min-w-0 flex-wrap gap-2">
-        <button type="button" wire:click="setTab('main')"
-                class="min-w-0 flex-1 rounded-lg px-3 py-2 text-xs font-bold transition-colors sm:flex-none sm:px-5 sm:py-2.5 sm:text-sm {{ $activeTab === 'main' ? 'bg-accent text-primary' : 'bg-surface text-muted hover:bg-surface-2' }}">
+        <a data-sb-nav role="tab" href="{{ $sbUrl(['tab' => null, 'expand' => null]) }}"
+                class="no-underline min-w-0 flex-1 rounded-lg px-3 py-2 text-center text-xs font-bold transition-colors sm:flex-none sm:px-5 sm:py-2.5 sm:text-sm {{ $activeTab === 'main' ? 'bg-accent text-primary' : 'bg-surface text-muted hover:bg-surface-2' }}">
             Scoreboard
-        </button>
+        </a>
         @if($isStandard)
-            <button type="button" wire:click="setTab('detailed')"
-                    class="min-w-0 flex-1 rounded-lg px-3 py-2 text-xs font-bold transition-colors sm:flex-none sm:px-5 sm:py-2.5 sm:text-sm {{ $activeTab === 'detailed' ? 'bg-accent text-primary' : 'bg-surface text-muted hover:bg-surface-2' }}">
+            <a data-sb-nav role="tab" href="{{ $sbUrl(['tab' => 'detailed', 'expand' => null]) }}"
+                    class="no-underline min-w-0 flex-1 rounded-lg px-3 py-2 text-center text-xs font-bold transition-colors sm:flex-none sm:px-5 sm:py-2.5 sm:text-sm {{ $activeTab === 'detailed' ? 'bg-accent text-primary' : 'bg-surface text-muted hover:bg-surface-2' }}">
                 Detailed Breakdown
-            </button>
+            </a>
         @endif
         @if($isTeamEvent)
-            <button type="button" wire:click="setTab('teams')"
-                    class="min-w-0 flex-1 rounded-lg px-3 py-2 text-xs font-bold transition-colors sm:flex-none sm:px-5 sm:py-2.5 sm:text-sm {{ $activeTab === 'teams' ? 'bg-indigo-600 text-primary' : 'bg-surface text-muted hover:bg-surface-2' }}">
+            <a data-sb-nav role="tab" href="{{ $sbUrl(['tab' => 'teams', 'expand' => null]) }}"
+                    class="no-underline min-w-0 flex-1 rounded-lg px-3 py-2 text-center text-xs font-bold transition-colors sm:flex-none sm:px-5 sm:py-2.5 sm:text-sm {{ $activeTab === 'teams' ? 'bg-indigo-600 text-primary' : 'bg-surface text-muted hover:bg-surface-2' }}">
                 Teams
-            </button>
+            </a>
         @endif
         @if($royalFlushEnabled)
-            <button type="button" wire:click="setTab('royalflush')"
-                    class="min-w-0 flex-1 rounded-lg px-3 py-2 text-xs font-bold transition-colors sm:flex-none sm:px-5 sm:py-2.5 sm:text-sm {{ $activeTab === 'royalflush' ? 'bg-amber-600 text-primary' : 'bg-surface text-muted hover:bg-surface-2' }}">
+            <a data-sb-nav role="tab" href="{{ $sbUrl(['tab' => 'royalflush', 'expand' => null]) }}"
+                    class="no-underline min-w-0 flex-1 rounded-lg px-3 py-2 text-center text-xs font-bold transition-colors sm:flex-none sm:px-5 sm:py-2.5 sm:text-sm {{ $activeTab === 'royalflush' ? 'bg-amber-600 text-primary' : 'bg-surface text-muted hover:bg-surface-2' }}">
                 Royal Flush
-            </button>
+            </a>
             @if($sideBetEnabled)
-                <button type="button" wire:click="setTab('sidebet')"
-                        class="min-w-0 flex-1 rounded-lg px-3 py-2 text-xs font-bold transition-colors sm:flex-none sm:px-5 sm:py-2.5 sm:text-sm {{ $activeTab === 'sidebet' ? 'bg-emerald-600 text-white' : 'bg-surface text-muted hover:bg-surface-2' }}">
+                <a data-sb-nav role="tab" href="{{ $sbUrl(['tab' => 'sidebet', 'expand' => null]) }}"
+                        class="no-underline min-w-0 flex-1 rounded-lg px-3 py-2 text-center text-xs font-bold transition-colors sm:flex-none sm:px-5 sm:py-2.5 sm:text-sm {{ $activeTab === 'sidebet' ? 'bg-emerald-600 text-white' : 'bg-surface text-muted hover:bg-surface-2' }}">
                     Side Bet
-                </button>
+                </a>
             @endif
-            <button type="button" wire:click="setTab('badges')"
-                    class="min-w-0 flex-1 rounded-lg px-3 py-2 text-xs font-bold transition-colors sm:flex-none sm:px-5 sm:py-2.5 sm:text-sm {{ $activeTab === 'badges' ? 'bg-amber-600 text-primary' : 'bg-surface text-muted hover:bg-surface-2' }}">
+            <a data-sb-nav role="tab" href="{{ $sbUrl(['tab' => 'badges', 'expand' => null]) }}"
+                    class="no-underline min-w-0 flex-1 rounded-lg px-3 py-2 text-center text-xs font-bold transition-colors sm:flex-none sm:px-5 sm:py-2.5 sm:text-sm {{ $activeTab === 'badges' ? 'bg-amber-600 text-primary' : 'bg-surface text-muted hover:bg-surface-2' }}">
                 Badges Awarded
-            </button>
+            </a>
         @endif
     </div>
 @endif
@@ -109,23 +109,23 @@
 
         @if($teamCategories->isNotEmpty())
             <div class="flex flex-wrap gap-2">
-                <button type="button" wire:click="setTeamCategoryView('all')"
-                        class="inline-flex items-center gap-2 rounded-full px-4 py-2 text-xs font-bold uppercase tracking-wider transition-colors sm:text-sm
+                <a data-sb-nav href="{{ $sbUrl(['team' => null, 'expand' => null]) }}"
+                        class="no-underline inline-flex items-center gap-2 rounded-full px-4 py-2 text-xs font-bold uppercase tracking-wider transition-colors sm:text-sm
                             {{ $activeView === 'all'
                                 ? 'bg-accent text-white'
                                 : 'bg-surface text-muted hover:bg-surface-2 hover:text-secondary' }}">
                     Overall
                     <span class="opacity-70">{{ $teamLeaderboard->count() }}</span>
-                </button>
+                </a>
                 @foreach($teamCategories as $categoryLabel => $teamsInCategory)
-                    <button type="button" wire:click="setTeamCategoryView('{{ $categoryLabel }}')"
-                            class="inline-flex items-center gap-2 rounded-full px-4 py-2 text-xs font-bold uppercase tracking-wider transition-colors sm:text-sm
+                    <a data-sb-nav href="{{ $sbUrl(['team' => $categoryLabel, 'expand' => null]) }}"
+                            class="no-underline inline-flex items-center gap-2 rounded-full px-4 py-2 text-xs font-bold uppercase tracking-wider transition-colors sm:text-sm
                                 {{ $activeView === $categoryLabel
                                     ? 'bg-accent text-white'
                                     : 'bg-surface text-muted hover:bg-surface-2 hover:text-secondary' }}">
                         {{ $categoryLabel }}
                         <span class="opacity-70">{{ $teamsInCategory->count() }}</span>
-                    </button>
+                    </a>
                 @endforeach
             </div>
         @endif
@@ -163,9 +163,7 @@
             @endphp
             <div class="overflow-hidden rounded-2xl border border-border bg-app {{ $isOfflineRow ? 'opacity-60' : '' }}">
                 <div role="button" tabindex="0"
-                     wire:click="toggleExpand({{ $entry->shooter->id }})"
-                     x-on:keydown.enter.prevent="$wire.toggleExpand({{ $entry->shooter->id }})"
-                     x-on:keydown.space.prevent="$wire.toggleExpand({{ $entry->shooter->id }})"
+                     data-sb-href="{{ $sbUrl(['expand' => $isExpanded ? null : $entry->shooter->id]) }}"
                      class="flex w-full cursor-pointer items-center gap-3 px-3 py-3 text-left transition-colors hover:bg-surface/50 focus:outline-none focus:ring-2 focus:ring-accent/50 sm:gap-4 sm:px-6 sm:py-4">
                     @php
                         $detailedMatchComplete = $match->status === \App\Enums\MatchStatus::Completed;
@@ -198,8 +196,7 @@
                             <p class="truncate text-xl font-semibold text-primary">{{ $entry->shooter->name }}</p>
                             @if($canClaimEntry)
                                 <a href="{{ app_url('/claim?match=' . $match->id . '&shooter=' . $entry->shooter->id) }}"
-                                   wire:click.stop
-                                   x-on:click.stop
+                                   data-sb-stop
                                    class="inline-flex items-center gap-1 rounded-full border border-accent/40 bg-accent/10 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide text-accent transition-colors hover:border-accent hover:bg-accent/20 hover:text-white sm:text-xs"
                                    title="Link this result to your DeadCenter account (admin approval required)">
                                     <span class="h-1 w-1 rounded-full bg-accent"></span>
@@ -231,8 +228,7 @@
                     @if($matchCompleted && ! $isOfflineRow)
                         <div class="flex flex-wrap items-center justify-end gap-2 border-t border-border bg-surface/30 px-4 py-2.5 sm:px-6">
                             <a href="{{ route('scoreboard.matches.report.view', [$match, $entry->shooter]) }}"
-                               wire:click.stop
-                               x-on:click.stop
+                               data-sb-stop
                                target="_blank"
                                rel="noopener"
                                class="inline-flex items-center gap-1.5 rounded-lg border border-accent/40 bg-accent/10 px-3 py-1.5 text-xs font-semibold text-accent transition-colors hover:border-accent hover:bg-accent/20 hover:text-white">
@@ -306,15 +302,15 @@
                 <span class="text-xs font-bold uppercase tracking-wider text-amber-400 sm:text-sm">Filter flushes by distance</span>
             </div>
             <div class="flex flex-wrap gap-2">
-                <button type="button" wire:click="$set('rfDistanceFilter', null)"
-                        class="rounded-full px-4 py-2 text-sm font-bold transition-colors sm:px-5 {{ $rfDistanceFilter === null ? 'bg-amber-600 text-white ring-2 ring-amber-400/50' : 'bg-surface-2 text-muted hover:bg-surface-2/70 hover:text-primary' }}">
+                <a data-sb-nav href="{{ $sbUrl(['rf' => null]) }}"
+                        class="no-underline rounded-full px-4 py-2 text-sm font-bold transition-colors sm:px-5 {{ $rfDistanceFilter === null ? 'bg-amber-600 text-white ring-2 ring-amber-400/50' : 'bg-surface-2 text-muted hover:bg-surface-2/70 hover:text-primary' }}">
                     All distances
-                </button>
+                </a>
                 @foreach($rfDistances as $dist)
-                    <button type="button" wire:click="$set('rfDistanceFilter', {{ $dist }})"
-                            class="rounded-full px-4 py-2 text-sm font-bold transition-colors sm:px-5 {{ $rfDistanceFilter === $dist ? 'bg-amber-600 text-white ring-2 ring-amber-400/50' : 'bg-surface-2 text-muted hover:bg-surface-2/70 hover:text-primary' }}">
+                    <a data-sb-nav href="{{ $sbUrl(['rf' => $dist]) }}"
+                            class="no-underline rounded-full px-4 py-2 text-sm font-bold transition-colors sm:px-5 {{ $rfDistanceFilter === $dist ? 'bg-amber-600 text-white ring-2 ring-amber-400/50' : 'bg-surface-2 text-muted hover:bg-surface-2/70 hover:text-primary' }}">
                         {{ $dist }}m
-                    </button>
+                    </a>
                 @endforeach
             </div>
             @if($rfDistanceFilter)
