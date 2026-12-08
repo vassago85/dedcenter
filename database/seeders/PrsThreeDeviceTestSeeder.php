@@ -27,6 +27,8 @@ use Illuminate\Support\Str;
  *  - 3 stages × 8 shots
  *  - All stages timed, 120 s par. Stage 3 is the tiebreaker.
  *  - Paul is owner / created_by, NOT on the roster.
+ *  - Reinier Kuschke is seeded as a platform owner (and PPRC owner) so he
+ *    can score this match. He is not on the roster. See ReinierKuschkeOwnerSeeder.
  *
  * Re-running wipes and rebuilds this match's stages, squads, and shooters
  * so you can seed, bash on it from three devices, "Delete Forever" the
@@ -245,5 +247,7 @@ class PrsThreeDeviceTestSeeder extends Seeder
             $this->command?->info('Device lock: locked_to_squad — each tablet should pick its own squad.');
             $this->command?->info("Scoreboard URL: /scoreboard/{$match->id}");
         });
+
+        $this->call(ReinierKuschkeOwnerSeeder::class);
     }
 }

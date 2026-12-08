@@ -8,7 +8,9 @@ use App\Models\Squad;
 use App\Models\TargetSet;
 use App\Models\User;
 use Database\Seeders\PrsThreeDeviceTestSeeder;
+use Database\Seeders\ReinierKuschkeOwnerSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Hash;
 
 uses(RefreshDatabase::class);
 
@@ -52,6 +54,38 @@ it('seeds a PRS match with 3 squads × 6 shooters and 3 stages × 8 shots', func
     expect($stages[0]->is_tiebreaker)->toBeFalse();
     expect($stages[1]->is_tiebreaker)->toBeFalse();
     expect($stages[2]->is_tiebreaker)->toBeTrue();
+
+    $reinier = User::where('email', ReinierKuschkeOwnerSeeder::EMAIL)->first();
+    expect($reinier)->not->toBeNull();
+    expect($reinier->role)->toBe('owner');
+    expect($reinier->hasVerifiedEmail())->toBeTrue();
+    expect($reinier->can('score', $match))->toBeTrue();
+    expect($reinier->isOrgOwner($match->organization))->toBeTrue();
+    expect($match->staff()->where('users.id', $reinier->id)->where('match_staff.role', 'match_director')->exists())->toBeTrue();
+    expect(Shooter::where('user_id', $reinier->id)->whereIn('squad_id', $squads->pluck('id'))->exists())->toBeFalse();
+});
+
+it('promotes an existing Reinier account without resetting his password or the match', function () {
+    User::factory()->create(['email' => 'paul@charsley.co.za']);
+    $existing = User::factory()->create([
+        'name' => 'Reinier',
+        'email' => 'Kuschke.Reinier@gmail.com',
+        'password' => 'already-set',
+        'role' => 'shooter',
+    ]);
+
+    $this->seed(PrsThreeDeviceTestSeeder::class);
+
+    $existing->refresh();
+    expect($existing->role)->toBe('owner');
+    expect($existing->name)->toBe(ReinierKuschkeOwnerSeeder::NAME);
+    expect($existing->email)->toBe('Kuschke.Reinier@gmail.com');
+    expect(Hash::check('already-set', $existing->password))->toBeTrue();
+    expect(Hash::check(ReinierKuschkeOwnerSeeder::PASSWORD, $existing->password))->toBeFalse();
+
+    $match = ShootingMatch::where('name', ReinierKuschkeOwnerSeeder::MATCH_NAME)->first();
+    expect($existing->can('score', $match))->toBeTrue();
+    expect(Shooter::whereIn('squad_id', Squad::where('match_id', $match->id)->pluck('id'))->count())->toBe(18);
 });
 
 it('re-running the seeder is idempotent (same counts, same match row)', function () {
