@@ -28,6 +28,23 @@ function readStageLock(matchId) {
     return readLock(STAGE_LOCK_KEY, matchId);
 }
 
+// Mirror the tablet's current squad/stage lock onto the shared axios instance
+// so every score, correction, and ELR request — including offline writes that
+// drain later — carries X-Device-Lock-Squad / X-Device-Lock-Stage. The server
+// uses these to keep a locked tablet writing only to its own relay.
+function applyLockHeaders(squadId, stageId) {
+    if (squadId != null) {
+        axios.defaults.headers.common['X-Device-Lock-Squad'] = squadId;
+    } else {
+        delete axios.defaults.headers.common['X-Device-Lock-Squad'];
+    }
+    if (stageId != null) {
+        axios.defaults.headers.common['X-Device-Lock-Stage'] = stageId;
+    } else {
+        delete axios.defaults.headers.common['X-Device-Lock-Stage'];
+    }
+}
+
 export const useMatchStore = defineStore('match', {
     state: () => ({
         matches: [],
@@ -187,30 +204,36 @@ export const useMatchStore = defineStore('match', {
                 this.lockedStageId = null;
                 this.lockedStageName = null;
             }
+
+            applyLockHeaders(this.lockedSquadId, this.lockedStageId);
         },
 
         lockSquad(matchId, squadId, squadName) {
             this.lockedSquadId = squadId;
             this.lockedSquadName = squadName;
             localStorage.setItem(SQUAD_LOCK_KEY, JSON.stringify({ matchId, squadId, squadName }));
+            applyLockHeaders(this.lockedSquadId, this.lockedStageId);
         },
 
         unlockSquad() {
             this.lockedSquadId = null;
             this.lockedSquadName = null;
             localStorage.removeItem(SQUAD_LOCK_KEY);
+            applyLockHeaders(this.lockedSquadId, this.lockedStageId);
         },
 
         lockStage(matchId, stageId, stageName) {
             this.lockedStageId = stageId;
             this.lockedStageName = stageName;
             localStorage.setItem(STAGE_LOCK_KEY, JSON.stringify({ matchId, stageId, stageName }));
+            applyLockHeaders(this.lockedSquadId, this.lockedStageId);
         },
 
         unlockStage() {
             this.lockedStageId = null;
             this.lockedStageName = null;
             localStorage.removeItem(STAGE_LOCK_KEY);
+            applyLockHeaders(this.lockedSquadId, this.lockedStageId);
         },
 
         clearAllLocks() {

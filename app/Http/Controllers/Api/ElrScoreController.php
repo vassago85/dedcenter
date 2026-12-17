@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Api;
 
 use App\Enums\ElrShotResult;
 use App\Enums\MatchStatus;
+use App\Http\Controllers\Api\Concerns\EnforcesDeviceLock;
 use App\Http\Controllers\Controller;
 use App\Models\ElrShot;
 use App\Models\ElrTarget;
@@ -13,12 +14,15 @@ use App\Models\ShootingMatch;
 use App\Rules\InIdSet;
 use App\Services\ScoreAuditService;
 use App\Services\Scoring\ELRScoringService;
+use App\Services\Scoring\ElrSquadTeamOrderService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
 
 class ElrScoreController extends Controller
 {
+    use EnforcesDeviceLock;
+
     public function store(Request $request, ShootingMatch $match)
     {
         $user = $request->user();
@@ -45,6 +49,16 @@ class ElrScoreController extends Controller
             'shots.*.device_id' => ['required', 'string', 'max:255'],
             'shots.*.recorded_at' => ['required', 'date'],
         ]);
+
+        // A squad-locked tablet may only submit shots for shooters in its squad
+        // (authoritative via the shooter -> squad mapping in the trait). ELR
+        // stages live in their own id space, so stage locking is not applied
+        // here; ELR tablets lock by squad/team.
+        $this->enforceDeviceLock(
+            $request,
+            $match,
+            collect($validated['shots'])->pluck('shooter_id')->all(),
+        );
 
         $isTeam = $match->elrEngagementMode()->isTeamSequence();
         $service = new ELRScoringService;
@@ -227,7 +241,7 @@ class ElrScoreController extends Controller
 
         $entry->save();
 
-        app(\App\Services\Scoring\ElrSquadTeamOrderService::class)->recordFromTeamStageEntry($entry);
+        app(ElrSquadTeamOrderService::class)->recordFromTeamStageEntry($entry);
 
         // Snapshot the team's per-stage scores when it finishes; clear them if
         // a correction reopens the entry. Rankings still compute live from

@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Api;
 
 use App\Enums\MatchStatus;
+use App\Http\Controllers\Api\Concerns\EnforcesDeviceLock;
 use App\Http\Controllers\Controller;
 use App\Http\Resources\ScoreResource;
 use App\Models\Gong;
@@ -19,6 +20,8 @@ use Illuminate\Support\Facades\DB;
 
 class ScoreController extends Controller
 {
+    use EnforcesDeviceLock;
+
     public function store(Request $request, ShootingMatch $match)
     {
         $user = $request->user();
@@ -71,6 +74,29 @@ class ScoreController extends Controller
             // row OR stage time change).
             'correction_reason' => ['sometimes', 'nullable', 'string', 'min:3', 'max:500'],
         ]);
+
+        // A tablet locked to a squad/stage may only write rows that genuinely
+        // belong to that squad/stage. Authoritative squad derivation lives in
+        // the trait; stage ids are resolved from the submitted gongs + stage
+        // times. Runs before the Ready->Active promotion so a locked-out batch
+        // can't even flip the match live.
+        $scoreGongIds = collect($validated['scores'] ?? [])
+            ->concat($validated['deleted_scores'] ?? [])
+            ->pluck('gong_id')->filter()->unique();
+
+        $lockShooterIds = collect($validated['scores'] ?? [])
+            ->concat($validated['deleted_scores'] ?? [])
+            ->concat($validated['stage_times'] ?? [])
+            ->pluck('shooter_id')->filter()->unique()->all();
+
+        $lockStageIds = collect($validated['stage_times'] ?? [])->pluck('target_set_id');
+        if ($scoreGongIds->isNotEmpty()) {
+            $lockStageIds = $lockStageIds->concat(
+                Gong::whereIn('id', $scoreGongIds)->pluck('target_set_id')
+            );
+        }
+
+        $this->enforceDeviceLock($request, $match, $lockShooterIds, $lockStageIds->filter()->unique()->all());
 
         $reason = isset($validated['correction_reason']) && $validated['correction_reason'] !== ''
             ? trim($validated['correction_reason'])

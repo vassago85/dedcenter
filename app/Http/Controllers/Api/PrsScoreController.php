@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Api;
 
 use App\Enums\MatchStatus;
+use App\Http\Controllers\Api\Concerns\EnforcesDeviceLock;
 use App\Http\Controllers\Controller;
 use App\Models\PrsShotScore;
 use App\Models\PrsStageResult;
@@ -15,9 +16,12 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Validation\Rule;
+use Illuminate\Validation\ValidationException;
 
 class PrsScoreController extends Controller
 {
+    use EnforcesDeviceLock;
+
     public function store(Request $request, ShootingMatch $match, TargetSet $stage)
     {
         $user = $request->user();
@@ -79,6 +83,14 @@ class PrsScoreController extends Controller
             'correction_reason' => ['sometimes', 'nullable', 'string', 'min:3', 'max:500'],
         ]);
 
+        // Authoritative device-lock check. The EnforceDeviceLock middleware on
+        // this route already compares the locked stage to the route stage and
+        // the locked squad to the body squad_id, but the squad side of that is
+        // only as trustworthy as the body. Re-derive the shooter's real squad
+        // from the DB so a locked tablet can't score a shooter outside its
+        // relay even by sending a matching squad_id.
+        $this->enforceDeviceLock($request, $match, [$validated['shooter_id']], [$stage->id]);
+
         // Server-side guards that match the PRS Vue client's preconditions.
         // The scoring UI already enforces "one row per shot" and "timed
         // stages need a recorded time", but offline submissions, manual
@@ -92,7 +104,7 @@ class PrsScoreController extends Controller
                 'received' => count($validated['shots']),
             ]);
 
-            throw \Illuminate\Validation\ValidationException::withMessages([
+            throw ValidationException::withMessages([
                 'shots' => ["This stage requires exactly {$expectedShots} shot row(s); received ".count($validated['shots']).'.'],
             ]);
         }
@@ -102,7 +114,7 @@ class PrsScoreController extends Controller
                 'stage_id' => $stage->id,
             ]);
 
-            throw \Illuminate\Validation\ValidationException::withMessages([
+            throw ValidationException::withMessages([
                 'raw_time_seconds' => ['A recorded time is required for timed stages.'],
             ]);
         }
