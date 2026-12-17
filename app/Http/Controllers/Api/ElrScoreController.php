@@ -4,7 +4,6 @@ namespace App\Http\Controllers\Api;
 
 use App\Enums\ElrShotResult;
 use App\Enums\MatchStatus;
-use App\Http\Controllers\Api\Concerns\EnforcesDeviceLock;
 use App\Http\Controllers\Controller;
 use App\Models\ElrShot;
 use App\Models\ElrTarget;
@@ -21,8 +20,6 @@ use Illuminate\Validation\Rule;
 
 class ElrScoreController extends Controller
 {
-    use EnforcesDeviceLock;
-
     public function store(Request $request, ShootingMatch $match)
     {
         $user = $request->user();
@@ -50,16 +47,10 @@ class ElrScoreController extends Controller
             'shots.*.recorded_at' => ['required', 'date'],
         ]);
 
-        // A squad-locked tablet may only submit shots for shooters in its squad
-        // (authoritative via the shooter -> squad mapping in the trait). ELR
-        // stages live in their own id space, so stage locking is not applied
-        // here; ELR tablets lock by squad/team.
-        $this->enforceDeviceLock(
-            $request,
-            $match,
-            collect($validated['shots'])->pluck('shooter_id')->all(),
-        );
-
+        // NOTE: like ScoreController::store, this is a batch sync (the client
+        // posts all unsynced shots at once), so a hard device-lock 403 here
+        // would poison the whole batch. The advisory lock is enforced on the
+        // per-action correction path instead.
         $isTeam = $match->elrEngagementMode()->isTeamSequence();
         $service = new ELRScoringService;
 

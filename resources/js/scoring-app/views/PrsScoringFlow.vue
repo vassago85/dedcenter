@@ -1047,7 +1047,12 @@ async function drainCorrectionQueue() {
             );
             await removeCorrectionQueueEntry(entry.id);
         } catch (e) {
-            if (e.response?.status === 423) continue;
+            // 423 = match completed; 403 = this tablet is locked to another
+            // squad/stage. Both mean "not this tablet's correction to apply
+            // right now" — skip this entry but keep it queued and keep
+            // draining the rest, so one stuck entry never blocks later valid
+            // corrections. Anything else is transient: retry next tick.
+            if (e.response?.status === 423 || e.response?.status === 403) continue;
             break;
         }
     }
