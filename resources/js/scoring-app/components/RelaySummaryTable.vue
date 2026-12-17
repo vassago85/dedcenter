@@ -267,6 +267,16 @@ function isShooterDirty(shooterId) {
     return gongs.value.some((g) => isCellDirty(shooterId, g.id));
 }
 
+// Drop every draft cell for one shooter (used after their correction settles),
+// leaving other shooters' pending edits untouched.
+function clearDraftForShooter(shooterId) {
+    const next = { ...draft.value };
+    for (const g of gongs.value) {
+        delete next[key(shooterId, g.id)];
+    }
+    draft.value = next;
+}
+
 const dirtyShooterIds = computed(() => {
     return (props.shooters ?? [])
         .map((s) => s.id)
@@ -327,6 +337,7 @@ async function save() {
     let queuedCount = 0;
     const failures = [];
     const rejected = [];
+    const settled = [];
 
     for (const shooterId of ids) {
         const payload = {
@@ -339,23 +350,27 @@ async function save() {
             await queueShooterCorrection(props.matchId, shooterId, props.targetSet.id, payload);
             await applyOfflineLocally(shooterId);
             queuedCount++;
+            settled.push(shooterId);
             continue;
         }
 
         try {
             await axios.post(`/api/matches/${props.matchId}/shooters/${shooterId}/correct`, payload);
+            settled.push(shooterId);
         } catch (e) {
             if (e.response?.status === 423) {
                 errorMessage.value = 'Match is completed. Re-open it from Match Control to correct scores.';
                 saving.value = false;
                 return;
             }
-            // 403 = this tablet is locked to another squad/stage. The server
-            // permanently refuses this correction, so do NOT fall back to the
-            // offline queue or write the gong changes into the local store —
-            // that would let the refused edit sync through the batch /scores
-            // endpoint and silently land. Surface it and leave the row dirty.
-            if (e.response?.status === 403) {
+            // A device-lock 403 (tagged `device_lock` by the server) means this
+            // tablet is locked to another squad/stage and the server will never
+            // accept this correction. Do NOT fall back to the offline queue or
+            // write the gong changes into the local store — that would let the
+            // refused edit sync through the batch /scores endpoint and silently
+            // land. Surface it and leave the row dirty. Other 403s (e.g. the
+            // scorer lost `score` ability) fall through to the transient path.
+            if (e.response?.status === 403 && e.response?.data?.device_lock) {
                 rejected.push(shooterId);
                 continue;
             }
@@ -364,10 +379,19 @@ async function save() {
             await queueShooterCorrection(props.matchId, shooterId, props.targetSet.id, payload);
             await applyOfflineLocally(shooterId);
             failures.push(shooterId);
+            settled.push(shooterId);
         }
     }
 
     saving.value = false;
+
+    // Clear the draft for every shooter whose correction was accepted or
+    // queued, so only genuinely-rejected rows stay dirty (and don't get
+    // re-submitted on the next save). Rejected rows keep their draft so the
+    // scorer can still see what was refused.
+    for (const shooterId of settled) {
+        clearDraftForShooter(shooterId);
+    }
 
     if (rejected.length) {
         const n = rejected.length;

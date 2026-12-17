@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Api\Concerns;
 
 use App\Models\ShootingMatch;
+use Illuminate\Http\Exceptions\HttpResponseException;
 use Illuminate\Http\Request;
 use Symfony\Component\HttpFoundation\Response;
 
@@ -72,7 +73,9 @@ trait EnforcesDeviceLock
             ->where('shooters.squad_id', '!=', $lockedSquadId)
             ->exists();
 
-        abort_if($outOfSquad, Response::HTTP_FORBIDDEN, 'Device is locked to a different squad.');
+        if ($outOfSquad) {
+            $this->denyDeviceLock('Device is locked to a different squad.');
+        }
     }
 
     /**
@@ -88,11 +91,22 @@ trait EnforcesDeviceLock
         $lockedStageId = (int) $lockedStageId;
 
         foreach ($stageIds as $stageId) {
-            abort_if(
-                (int) $stageId !== $lockedStageId,
-                Response::HTTP_FORBIDDEN,
-                'Device is locked to a different stage.'
-            );
+            if ((int) $stageId !== $lockedStageId) {
+                $this->denyDeviceLock('Device is locked to a different stage.');
+            }
         }
+    }
+
+    /**
+     * Reject with a 403 that is tagged `device_lock` so clients can tell an
+     * advisory lock refusal apart from a real authorization 403 (e.g. the
+     * scorer losing `score` ability) and handle them differently.
+     */
+    private function denyDeviceLock(string $message): void
+    {
+        throw new HttpResponseException(response()->json([
+            'message' => $message,
+            'device_lock' => true,
+        ], Response::HTTP_FORBIDDEN));
     }
 }

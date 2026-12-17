@@ -85,7 +85,8 @@ it('rejects a correction for a shooter outside the locked squad', function () {
             "/api/matches/{$this->match->id}/shooters/{$this->shooterTwo->id}/correct",
             deviceLockCorrectionPayload($this->stageA, $this->gongA),
         )
-        ->assertForbidden();
+        ->assertForbidden()
+        ->assertJson(['device_lock' => true]);
 });
 
 // --- Single-shooter correction: stage lock ----------------------------------
