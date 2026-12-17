@@ -326,6 +326,7 @@ async function save() {
     const online = navigator.onLine;
     let queuedCount = 0;
     const failures = [];
+    const rejected = [];
 
     for (const shooterId of ids) {
         const payload = {
@@ -349,7 +350,17 @@ async function save() {
                 saving.value = false;
                 return;
             }
-            // Fall back to the offline queue so the correction isn't lost.
+            // 403 = this tablet is locked to another squad/stage. The server
+            // permanently refuses this correction, so do NOT fall back to the
+            // offline queue or write the gong changes into the local store —
+            // that would let the refused edit sync through the batch /scores
+            // endpoint and silently land. Surface it and leave the row dirty.
+            if (e.response?.status === 403) {
+                rejected.push(shooterId);
+                continue;
+            }
+            // Any other failure is treated as transient: fall back to the
+            // offline queue so the correction isn't lost.
             await queueShooterCorrection(props.matchId, shooterId, props.targetSet.id, payload);
             await applyOfflineLocally(shooterId);
             failures.push(shooterId);
@@ -358,19 +369,24 @@ async function save() {
 
     saving.value = false;
 
+    if (rejected.length) {
+        const n = rejected.length;
+        errorMessage.value = `${n} correction${n === 1 ? '' : 's'} rejected — this tablet is locked to a different squad or stage.`;
+    }
+
     if (!online || failures.length) {
         const n = queuedCount + failures.length;
         queuedMessage.value = `${n} correction${n === 1 ? '' : 's'} saved locally. Will sync when online.`;
+    }
+
+    // Keep the editor open when something was rejected so the scorer can see
+    // which rows were refused; otherwise close and reset as before.
+    if (!rejected.length) {
         editing.value = false;
         draft.value = {};
         reason.value = '';
-        emit('corrected');
-        return;
     }
 
-    editing.value = false;
-    draft.value = {};
-    reason.value = '';
     emit('corrected');
 }
 </script>
