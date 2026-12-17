@@ -1141,9 +1141,13 @@ async function drainCorrectionQueue() {
             await removeCorrectionQueueEntry(entry.id);
         } catch (e) {
             // 423 = match completed: leave queued so the MD can decide
-            // whether to reopen. Anything else: bail this cycle, try
-            // again on the next tick.
-            if (e.response?.status === 423) continue;
+            // whether to reopen. 403 = this tablet is locked to another
+            // squad/stage: this correction isn't ours to apply, so skip it
+            // but leave it queued (a relock could make it valid later).
+            // Both skip this entry and keep draining the rest, so one stuck
+            // entry never blocks later valid corrections. Anything else is
+            // treated as transient: bail this cycle and retry next tick.
+            if (e.response?.status === 423 || e.response?.status === 403) continue;
             break;
         }
     }

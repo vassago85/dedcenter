@@ -72,6 +72,16 @@ class ScoreController extends Controller
             'correction_reason' => ['sometimes', 'nullable', 'string', 'min:3', 'max:500'],
         ]);
 
+        // NOTE: device-lock enforcement is intentionally NOT applied to this
+        // batch sync. syncScores() posts the tablet's entire unsynced set in a
+        // single request and only marks it synced on a 2xx, so a hard per-batch
+        // 403 would strand legitimate locked-relay scores behind one stray
+        // out-of-lock row (a poison-pill retry). The advisory lock is enforced
+        // on the per-action, user-visible writes instead — single-shooter
+        // corrections (ScoreManagementController) and PRS live scoring — where
+        // a rejection maps to one visible action the scorer can see fail. The
+        // squad-locked scoring UI already constrains what a locked tablet can
+        // capture here.
         $reason = isset($validated['correction_reason']) && $validated['correction_reason'] !== ''
             ? trim($validated['correction_reason'])
             : null;

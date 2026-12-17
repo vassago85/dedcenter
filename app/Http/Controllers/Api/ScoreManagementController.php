@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Api;
 
 use App\Enums\MatchStatus;
+use App\Http\Controllers\Api\Concerns\EnforcesDeviceLock;
 use App\Http\Controllers\Controller;
 use App\Models\CorrectionLog;
 use App\Models\PrsShotScore;
@@ -25,6 +26,8 @@ use Illuminate\Validation\Rule;
 
 class ScoreManagementController extends Controller
 {
+    use EnforcesDeviceLock;
+
     private const SCORING_APP_REASON = 'Corrected in scoring app';
 
     /**
@@ -518,6 +521,9 @@ class ScoreManagementController extends Controller
 
         $targetSet = TargetSet::find($validated['target_set_id']);
 
+        // A locked tablet may only correct shooters in its squad / its stage.
+        $this->enforceDeviceLock($request, $match, [$shooter->id], [$targetSet->id]);
+
         // Only accept gong_states that belong to the named target set —
         // stops a malformed payload from reaching across stages.
         $stageGongIds = $targetSet->gongs()->pluck('id')->all();
@@ -621,6 +627,9 @@ class ScoreManagementController extends Controller
         ]);
 
         $stage = TargetSet::find($validated['stage_id']);
+
+        // A locked tablet may only correct shooters in its squad / its stage.
+        $this->enforceDeviceLock($request, $match, [$shooter->id], [$stage->id]);
 
         $deviceId = $request->header('X-Device-Id', $request->input('device_id', 'correction'));
         $reason = $validated['reason'];

@@ -13,6 +13,7 @@ use App\Models\ShootingMatch;
 use App\Rules\InIdSet;
 use App\Services\ScoreAuditService;
 use App\Services\Scoring\ELRScoringService;
+use App\Services\Scoring\ElrSquadTeamOrderService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
@@ -46,6 +47,10 @@ class ElrScoreController extends Controller
             'shots.*.recorded_at' => ['required', 'date'],
         ]);
 
+        // NOTE: like ScoreController::store, this is a batch sync (the client
+        // posts all unsynced shots at once), so a hard device-lock 403 here
+        // would poison the whole batch. The advisory lock is enforced on the
+        // per-action correction path instead.
         $isTeam = $match->elrEngagementMode()->isTeamSequence();
         $service = new ELRScoringService;
 
@@ -227,7 +232,7 @@ class ElrScoreController extends Controller
 
         $entry->save();
 
-        app(\App\Services\Scoring\ElrSquadTeamOrderService::class)->recordFromTeamStageEntry($entry);
+        app(ElrSquadTeamOrderService::class)->recordFromTeamStageEntry($entry);
 
         // Snapshot the team's per-stage scores when it finishes; clear them if
         // a correction reopens the entry. Rankings still compute live from
